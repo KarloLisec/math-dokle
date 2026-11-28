@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathDokle - Matematički Kviz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col items-center justify-between p-4 font-sans">
+
+    <!-- Zaglavlje u dokle.eu stilu -->
+    <header class="w-full max-w-xl flex justify-between items-center py-4 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+            <span class="text-xl">🧮</span>
+            <h1 class="text-lg font-bold tracking-wider text-cyan-400">MATH.DOKLE.EU</h1>
+        </div>
+        <div class="flex items-center gap-4 text-sm font-semibold">
+            <span class="text-slate-400">Etapa: <strong id="step-indicator" class="text-white">1/12</strong></span>
+            <span class="bg-slate-800 px-3 py-1 rounded-lg border border-slate-700 text-cyan-300">
+                Bodovi: <span id="total-score">0</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- Glavni sadržaj -->
+    <main class="w-full max-w-xl my-auto py-6">
+        
+        <!-- POČETNI EKRAN -->
+        <div id="start-screen" class="text-center bg-slate-800/60 p-8 rounded-2xl border border-slate-700/80 shadow-xl">
+            <h2 class="text-2xl font-bold mb-3 text-white">Matematički kviz pogađanja</h2>
+            <p class="text-slate-300 text-sm mb-6 leading-relaxed">
+                Imaš <strong class="text-cyan-400">12 pitanja</strong>. Za svako pitanje upisuješ svoj najbolji pojam. 
+                Što je pojam rjeđi i manje poznat, donosi više bodova! Nema beskonačnog pogađanja – imaš jedan pokušaj ili možeš preskočiti.
+            </p>
+            <button onclick="startGame()" class="bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-bold py-3 px-8 rounded-xl transition shadow-lg text-base">
+                Započni igru 🚀
+            </button>
+        </div>
+
+        <!-- EKRAN IGRE -->
+        <div id="game-screen" class="hidden">
+            
+            <div class="mb-3 text-xs uppercase tracking-widest text-cyan-400 font-bold" id="question-counter">
+                Pitanje 1 od 12
+            </div>
+
+            <h2 id="question-title" class="text-xl sm:text-2xl font-bold text-white mb-6 leading-snug">
+                Učitavanje pitanja...
+            </h2>
+
+            <!-- Polje za unos (dokle.eu minimalistički stil) -->
+            <div id="input-section" class="mb-5">
+                <div class="flex gap-2">
+                    <input type="text" id="user-input" autocomplete="off" autofocus
+                        placeholder="Upiši pojam i stisni Enter..." 
+                        class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3.5 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition text-base shadow-inner">
+                    <button onclick="handleGuess()" class="bg-cyan-600 hover:bg-cyan-500 px-6 rounded-xl font-bold transition text-sm">
+                        Unesi
+                    </button>
+                    <button onclick="skipQuestion()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 rounded-xl font-semibold transition text-sm border border-slate-700" title="Preskoči">
+                        ⏭️
+                    </button>
+                </div>
+
+                <!-- Prijedlozi ako je pojam nedovršen (prikazuje se na Enter) -->
+                <div id="suggestions-box" class="hidden mt-3 bg-slate-950 border border-indigo-500/40 p-3 rounded-xl">
+                    <p class="text-xs text-indigo-300 mb-2 font-medium">🔍 Nedovršen unos. Jesi li mislio na:</p>
+                    <div id="suggestions-list" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- REZULTAT NAKON POKUŠAJA -->
+            <div id="result-box" class="hidden bg-slate-800/80 border border-slate-700 rounded-2xl p-5 mb-5">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <div id="result-status" class="text-xs font-bold uppercase tracking-wider mb-1"></div>
+                        <h3 id="result-title" class="text-lg font-bold text-white"></h3>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 block">Osvojeno</span>
+                        <strong id="result-points" class="text-cyan-400 text-xl">+0</strong>
+                    </div>
+                </div>
+                <p id="result-desc" class="text-xs text-slate-300 mb-4"></p>
+                <button onclick="nextStep()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl transition text-sm">
+                    Sljedeće pitanje ➡️
+                </button>
+            </div>
+
+            <!-- Popis najčešćih i najrjeđih primjera za usporedbu -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="bg-slate-800/40 border border-slate-800 p-3 rounded-xl">
+                    <span class="text-slate-400 block mb-1">⚪ Primjeri češćih pojmova:</span>
+                    <div id="common-examples" class="text-slate-300 font-medium"></div>
+                </div>
+                <div class="bg-slate-800/40 border border-amber-500/20 p-3 rounded-xl">
+                    <span class="text-amber-400/80 block mb-1">🟡 Primjeri rijetkih pojmova:</span>
+                    <div id="rare-examples" class="text-amber-200 font-medium"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ZAVRŠNI EKRAN -->
+        <div id="end-screen" class="hidden text-center bg-slate-800/60 p-8 rounded-2xl border border-slate-700/80 shadow-xl">
+            <h2 class="text-2xl font-bold mb-2 text-white">Kraj kviza! 🎉</h2>
+            <p class="text-slate-300 mb-4">Tvoj konačni rezultat:</p>
+            <div class="text-4xl font-extrabold text-cyan-400 mb-6" id="final-score">0 bodova</div>
+            <button onclick="startGame()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-8 rounded-xl transition">
+                Igraj ponovno 🔄
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Podnožje -->
+    <footer class="w-full max-w-xl text-center text-xs text-slate-500 py-3 border-t border-slate-800">
+        MathDokle.eu • Krillion sustav bodovanja
+    </footer>
+
+    <script>
+        function normalize(str) {
+            return str.toLowerCase().trim()
+                .replace(/č/g, 'c').replace(/ć/g, 'c')
+                .replace(/ž/g, 'z').replace(/š/g, 's').replace(/đ/g, 'd')
+                .replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ');
+        }
+
+        function levenshtein(a, b) {
+            if (a.length === 0) return b.length;
+            if (b.length === 0) return a.length;
+            const matrix = [];
+            for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+            for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
+                    }
+                }
+            }
+            return matrix[b.length][a.length];
+        }
+
+        const quizData = [
+            {
+                question: "1. Navedi neku granu matematike.",
+                answers: [
+                    { label: "Algebra", aliases: ["algebra"], points: 10 },
+                    { label: "Geometrija", aliases: ["geometrija"], points: 10 },
+                    { label: "Aritmetika", aliases: ["aritmetika"], points: 15 },
+                    { label: "Trigonometrija", aliases: ["trigonometrija"], points: 25 },
+                    { label: "Statistika", aliases: ["statistika"], points: 25 },
+                    { label: "Vjerojatnost", aliases: ["vjerojatnost", "teorija vjerojatnosti"], points: 30 },
+                    { label: "Matematička analiza", aliases: ["matematicka analiza", "analiza", "kalkulus"], points: 40 },
+                    { label: "Linearna algebra", aliases: ["linearna algebra"], points: 45 },
+                    { label: "Teorija brojeva", aliases: ["teorija brojeva"], points: 60 },
+                    { label: "Kombinatorika", aliases: ["kombinatorika"], points: 65 },
+                    { label: "Topologija", aliases: ["topologija"], points: 110 },
+                    { label: "Teorija grafova", aliases: ["teorija grafova"], points: 120 },
+                    { label: "Teorija kategorija", aliases: ["teorija kategorija"], points: 220 }
+                ]
+            },
+            {
+                question: "2. Navedi neku matematičku konstantu.",
+                answers: [
+                    { label: "Pi (π)", aliases: ["pi", "π", "ludolfov broj"], points: 10 },
+                    { label: "Eulerov broj (e)", aliases: ["eulerov broj", "ojlerov broj"], points: 25 },
+                    { label: "Imaginarna jedinica (i)", aliases: ["imaginarna jedinica"], points: 35 },
+                    { label: "Zlatni rez (φ)", aliases: ["zlatni rez", "zlatni omjer", "phi", "fi"], points: 50 },
+                    { label: "Pitagorina konstanta (√2)", aliases: ["pitagorina konstanta", "korijen iz 2"], points: 75 },
+                    { label: "Apéryjeva konstanta", aliases: ["aperyjeva konstanta", "apery"], points: 210 }
+                ]
+            },
+            {
+                question: "3. Navedi nekog poznatog matematičara.",
+                answers: [
+                    { label: "Pitagora", aliases: ["pitagora"], points: 10 },
+                    { label: "Isaac Newton", aliases: ["isaac newton", "newton", "njutn"], points: 10 },
+                    { label: "Arhimed", aliases: ["arhimed"], points: 15 },
+                    { label: "Euklid", aliases: ["euklid"], points: 20 },
+                    { label: "Carl Friedrich Gauss", aliases: ["gauss", "gaus"], points: 25 },
+                    { label: "Leonhard Euler", aliases: ["euler", "ojler"], points: 25 },
+                    { label: "Alan Turing", aliases: ["turing"], points: 45 },
+                    { label: "Ruđer Bošković", aliases: ["ruder boskovic", "boskovic"], points: 85 },
+                    { label: "Srinivasa Ramanujan", aliases: ["ramanujan"], points: 135 },
+                    { label: "Emmy Noether", aliases: ["emmy noether", "noether"], points: 175 }
+                ]
+            },
+            {
+                question: "4. Navedi neku matematičku formulu ili poučak.",
+                answers: [
+                    { label: "Pitagorin poučak", aliases: ["pitagorin poucak", "pitagorin teorem"], points: 10 },
+                    { label: "Površina kruga", aliases: ["povrsina kruga"], points: 15 },
+                    { label: "Kvadrat binoma", aliases: ["kvadrat binoma"], points: 20 },
+                    { label: "Kvadratna formula", aliases: ["kvadratna formula", "diskriminanta"], points: 35 },
+                    { label: "Talesov poučak", aliases: ["talesov poucak"], points: 45 },
+                    { label: "Sinusov poučak", aliases: ["sinusov poucak"], points: 55 },
+                    { label: "Heronova formula", aliases: ["heronova formula"], points: 90 },
+                    { label: "Eulerova formula", aliases: ["eulerova formula", "ojlerova formula"], points: 105 }
+                ]
+            },
+            {
+                question: "5. Navedi neku mjernu jedinicu.",
+                answers: [
+                    { label: "Metar", aliases: ["metar"], points: 10 },
+                    { label: "Kilogram", aliases: ["kilogram"], points: 10 },
+                    { label: "Sekunda", aliases: ["sekunda"], points: 10 },
+                    { label: "Litra", aliases: ["litra"], points: 10 },
+                    { label: "Njutn", aliases: ["njutn", "newton"], points: 30 },
+                    { label: "Džul", aliases: ["dzul", "joule"], points: 30 },
+                    { label: "Vat", aliases: ["vat", "watt"], points: 30 },
+                    { label: "Paskal", aliases: ["paskal", "pascal"], points: 45 },
+                    { label: "Tesla", aliases: ["tesla"], points: 85 }
+                ]
+            },
+            {
+                question: "6. Navedi neki matematički simbol ili operator.",
+                answers: [
+                    { label: "Plus (+)", aliases: ["plus", "+"], points: 10 },
+                    { label: "Minus (-)", aliases: ["minus", "-"], points: 10 },
+                    { label: "Puta (×)", aliases: ["puta", "*"], points: 10 },
+                    { label: "Podijeljeno", aliases: ["podijeljeno", "kroz", "/"], points: 10 },
+                    { label: "Korijen (√)", aliases: ["korijen"], points: 20 },
+                    { label: "Beskonačno (∞)", aliases: ["beskonacno"], points: 30 },
+                    { label: "Suma (∑)", aliases: ["suma"], points: 45 },
+                    { label: "Integral (∫)", aliases: ["integral"], points: 50 },
+                    { label: "Faktorijel (!)", aliases: ["faktorijel"], points: 60 }
+                ]
+            },
+            {
+                question: "7. Navedi neko grčko slovo.",
+                answers: [
+                    { label: "Alfa", aliases: ["alfa"], points: 10 },
+                    { label: "Beta", aliases: ["beta"], points: 10 },
+                    { label: "Gama", aliases: ["gama"], points: 15 },
+                    { label: "Delta", aliases: ["delta"], points: 15 },
+                    { label: "Pi", aliases: ["pi"], points: 15 },
+                    { label: "Omega", aliases: ["omega"], points: 20 },
+                    { label: "Sigma", aliases: ["sigma"], points: 30 },
+                    { label: "Epsilon", aliases: ["epsilon"], points: 35 },
+                    { label: "Lambda", aliases: ["lambda"], points: 45 }
+                ]
+            },
+            {
+                question: "8. Navedi neki 3D geometrijski oblik (tijelo).",
+                answers: [
+                    { label: "Kocka", aliases: ["kocka"], points: 10 },
+                    { label: "Kugla", aliases: ["kugla", "sfera"], points: 10 },
+                    { label: "Valjak", aliases: ["valjak", "cilindar"], points: 15 },
+                    { label: "Stožac", aliases: ["stozac", "konus"], points: 20 },
+                    { label: "Piramida", aliases: ["piramida"], points: 20 },
+                    { label: "Tetraedar", aliases: ["tetraedar"], points: 60 },
+                    { label: "Dodekaedar", aliases: ["dodekaedar"], points: 115 },
+                    { label: "Kleinova boca", aliases: ["kleinova boca"], points: 240 }
+                ]
+            },
+            {
+                question: "9. Navedi neki pojam vezan uz krug ili kružnicu.",
+                answers: [
+                    { label: "Polumjer / Radijus", aliases: ["polumjer", "radijus"], points: 10 },
+                    { label: "Promjer / Dijametar", aliases: ["promjer", "dijametar"], points: 10 },
+                    { label: "Središte", aliases: ["srediste", "centar"], points: 15 },
+                    { label: "Opseg", aliases: ["opseg"], points: 15 },
+                    { label: "Tangenta", aliases: ["tangenta"], points: 45 },
+                    { label: "Tetiva", aliases: ["tetiva"], points: 55 },
+                    { label: "Kružni luk", aliases: ["kruzni luk"], points: 60 }
+                ]
+            },
+            {
+                question: "10. Navedi neki pojam iz vjerojatnosti i statistike.",
+                answers: [
+                    { label: "Prosjek / Aritmetička sredina", aliases: ["prosjek", "aritmeticka sredina"], points: 10 },
+                    { label: "Postotak", aliases: ["postotak"], points: 15 },
+                    { label: "Vjerojatnost", aliases: ["vjerojatnost"], points: 15 },
+                    { label: "Medijan", aliases: ["medijan"], points: 45 },
+                    { label: "Standardna devijacija", aliases: ["standardna devijacija"], points: 60 },
+                    { label: "Normalna razdioba", aliases: ["normalna razdioba", "gaussova razdioba"], points: 100 }
+                ]
+            },
+            {
+                question: "11. Navedi neki skup brojeva ili vrstu broja.",
+                answers: [
+                    { label: "Prirodni brojevi", aliases: ["prirodni brojevi", "prirodni"], points: 10 },
+                    { label: "Cijeli brojevi", aliases: ["cijeli brojevi", "cijeli"], points: 10 },
+                    { label: "Parni brojevi", aliases: ["parni brojevi", "parni"], points: 10 },
+                    { label: "Prosti brojevi", aliases: ["prosti brojevi", "prim brojevi"], points: 25 },
+                    { label: "Realni brojevi", aliases: ["realni brojevi", "realni"], points: 25 },
+                    { label: "Kompleksni brojevi", aliases: ["kompleksni brojevi", "kompleksni"], points: 45 },
+                    { label: "Savršeni brojevi", aliases: ["savrseni brojevi"], points: 130 }
+                ]
+            },
+            {
+                question: "12. Navedi neki pojam ili dio vezan uz koordinatni sustav.",
+                answers: [
+                    { label: "X-os", aliases: ["x os", "os x"], points: 10 },
+                    { label: "Y-os", aliases: ["y os", "os y"], points: 10 },
+                    { label: "Točka", aliases: ["tocka"], points: 15 },
+                    { label: "Ishodište", aliases: ["ishodiste", "koordinatni pocetak"], points: 30 },
+                    { label: "Kvadrant", aliases: ["kvadrant"], points: 40 },
+                    { label: "Apscisa", aliases: ["apscisa"], points: 50 },
+                    { label: "Ordinata", aliases: ["ordinata"], points: 50 },
+                    { label: "Kartezijev sustav", aliases: ["kartezijev sustav"], points: 80 }
+                ]
+            }
+        ];
+
+        let currentStep = 0;
+        let totalScore = 0;
+
+        const startScreen = document.getElementById("start-screen");
+        const gameScreen = document.getElementById("game-screen");
+        const endScreen = document.getElementById("end-screen");
+        const stepIndicator = document.getElementById("step-indicator");
+        const totalScoreEl = document.getElementById("total-score");
+        const questionCounter = document.getElementById("question-counter");
+        const questionTitle = document.getElementById("question-title");
+        const userInput = document.getElementById("user-input");
+        const inputSection = document.getElementById("input-section");
+        const suggestionsBox = document.getElementById("suggestions-box");
+        const suggestionsList = document.getElementById("suggestions-list");
+        const resultBox = document.getElementById("result-box");
+
+        function startGame() {
+            currentStep = 0;
+            totalScore = 0;
+            totalScoreEl.textContent = "0";
+            startScreen.classList.add("hidden");
+            endScreen.classList.add("hidden");
+            gameScreen.classList.remove("hidden");
+            loadStep();
+        }
+
+        function loadStep() {
+            const q = quizData[currentStep];
+            stepIndicator.textContent = `${currentStep + 1}/${quizData.length}`;
+            questionCounter.textContent = `Pitanje ${currentStep + 1} od ${quizData.length}`;
+            questionTitle.textContent = q.question;
+
+            userInput.value = "";
+            inputSection.classList.remove("hidden");
+            suggestionsBox.classList.add("hidden");
+            resultBox.classList.add("hidden");
+
+            const sorted = [...q.answers].sort((a, b) => a.points - b.points);
+            document.getElementById("common-examples").textContent = sorted.slice(0, 3).map(a => `${a.label} (+${a.points})`).join(", ");
+            document.getElementById("rare-examples").textContent = sorted.slice(-2).reverse().map(a => `${a.label} (+${a.points})`).join(", ");
+
+            setTimeout(() => userInput.focus(), 50);
+        }
+
+        userInput.addEventListener("keydown", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                handleGuess();
+            }
+        });
+
+        function evaluateGuess(rawText) {
+            const norm = normalize(rawText);
+            const q = quizData[currentStep];
+
+            // Točno
+            for (const ans of q.answers) {
+                for (const alias of ans.aliases) {
+                    if (normalize(alias) === norm) return { type: "exact", answer: ans };
+                }
+            }
+
+            // Približno (tipfeler)
+            for (const ans of q.answers) {
+                for (const alias of ans.aliases) {
+                    const normAlias = normalize(alias);
+                    if (normAlias.length >= 5 && levenshtein(norm, normAlias) <= (normAlias.length >= 8 ? 2 : 1)) {
+                        return { type: "fuzzy", answer: ans };
+                    }
+                }
+            }
+
+            // Nedovršeno (prijedlozi)
+            if (norm.length >= 3) {
+                const candidates = q.answers.filter(ans => ans.aliases.some(a => normalize(a).startsWith(norm)));
+                if (candidates.length > 0) return { type: "suggest", suggestions: candidates.slice(0, 4) };
+            }
+
+            return { type: "none" };
+        }
+
+        function handleGuess() {
+            const raw = userInput.value.trim();
+            if (!raw) return;
+
+            suggestionsBox.classList.add("hidden");
+            const res = evaluateGuess(raw);
+
+            if (res.type === "exact" || res.type === "fuzzy") {
+                showResult(res.answer, raw, false);
+            } else if (res.type === "suggest") {
+                suggestionsList.innerHTML = "";
+                res.suggestions.forEach(item => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "bg-slate-800 hover:bg-cyan-600 text-cyan-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition border border-slate-700";
+                    btn.textContent = item.label;
+                    btn.onclick = () => showResult(item, item.label, false);
+                    suggestionsList.appendChild(btn);
+                });
+                suggestionsBox.classList.remove("hidden");
+            } else {
+                showResult(null, raw, false);
+            }
+        }
+
+        function skipQuestion() {
+            showResult(null, null, true);
+        }
+
+        function showResult(matchedAnswer, userTyped, wasSkipped) {
+            inputSection.classList.add("hidden");
+            suggestionsBox.classList.add("hidden");
+
+            const pts = matchedAnswer ? matchedAnswer.points : 0;
+            totalScore += pts;
+            totalScoreEl.textContent = totalScore;
+
+            const statusEl = document.getElementById("result-status");
+            const titleEl = document.getElementById("result-title");
+            const descEl = document.getElementById("result-desc");
+            const pointsEl = document.getElementById("result-points");
+
+            pointsEl.textContent = `+${pts}`;
+
+            if (wasSkipped) {
+                statusEl.textContent = "⏭️ Preskočeno";
+                statusEl.className = "text-xs font-bold uppercase tracking-wider mb-1 text-slate-400";
+                titleEl.textContent = "Pitanje je preskočeno";
+                descEl.textContent = "Nema osvojenih bodova za ovu etapu.";
+            } else if (matchedAnswer) {
+                statusEl.textContent = pts >= 100 ? "🌟 Rjedak pogodak!" : "✅ Točan odgovor";
+                statusEl.className = `text-xs font-bold uppercase tracking-wider mb-1 ${pts >= 100 ? 'text-amber-400' : 'text-emerald-400'}`;
+                titleEl.textContent = matchedAnswer.label;
+                descEl.textContent = `Sjajno! Ostvario si ${pts} bodova prema Krillion sustavu bodovanja.`;
+            } else {
+                statusEl.textContent = "❌ Netočno / Nije pronađeno";
+                statusEl.className = "text-xs font-bold uppercase tracking-wider mb-1 text-rose-400";
+                titleEl.textContent = `Unos: "${userTyped}"`;
+                descEl.textContent = "Ovaj pojam nije na popisu točnih odgovora (0 bodova).";
+            }
+
+            resultBox.classList.remove("hidden");
+        }
+
+        function nextStep() {
+            currentStep++;
+            if (currentStep < quizData.length) {
+                loadStep();
+            } else {
+                gameScreen.classList.add("hidden");
+                endScreen.classList.remove("hidden");
+                document.getElementById("final-score").textContent = `${totalScore} bodova`;
+            }
+        }
+    </script>
+</body>
+</html>
